@@ -16,26 +16,29 @@ load_dotenv()
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'smartlearn-ai-2026-pro-key'
 
-# DATABASE & UPLOAD PATHS
+# DATABASE & UPLOAD PATHS (Corrected for Render/Linux)
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 DB_DIR = os.path.join(BASE_DIR, 'database')
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 
-for folder in [DB_DIR, UPLOAD_FOLDER]:
-    if not os.path.exists(folder):
-        os.makedirs(folder)
+# Create necessary folders immediately
+os.makedirs(DB_DIR, exist_ok=True)
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{os.path.join(DB_DIR, 'users.db')}"
+# Use 3 slashes for absolute path in SQLite
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(DB_DIR, 'users.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 db = SQLAlchemy(app)
+
+# AUTHENTICATION SETUP
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
 # AI CONFIGURATION
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-AI_MODEL_NAME = 'gemini-3.1-flash-lite-preview'
+AI_MODEL_NAME = 'gemini-3.1-flash-lite-preview' 
 ai_model = genai.GenerativeModel(AI_MODEL_NAME)
 
 # --- DATABASE MODELS ---
@@ -61,6 +64,10 @@ class Activity(db.Model):
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+# Initialize Database Tables
+with app.app_context():
+    db.create_all()
+
 # --- AUTH & CORE ROUTES ---
 
 @app.route('/')
@@ -70,14 +77,23 @@ def index():
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
+        # Check if email already exists to prevent crash
+        existing_user = User.query.filter_by(email=request.form['email']).first()
+        if existing_user:
+            flash('Email already registered.', 'danger')
+            return redirect(url_for('signup'))
+            
         hashed_pw = generate_password_hash(request.form['password'], method='pbkdf2:sha256')
         new_user = User(username=request.form['username'], email=request.form['email'], password=hashed_pw)
         try:
             db.session.add(new_user)
             db.session.commit()
+            flash('Account created! Please log in.', 'success')
             return redirect(url_for('login'))
-        except:
-            flash('Error creating account.', 'danger')
+        except Exception as e:
+            db.session.rollback()
+            print(f"Signup Error: {e}")
+            flash('Error creating account. Try a different username.', 'danger')
     return render_template('signup.html')
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -108,7 +124,6 @@ def dashboard():
 
     return render_template('dashboard.html', user=current_user, graph_data=graph_data, graph_labels=graph_labels)
 
-# --- NEW PROFILE ROUTE ---
 @app.route('/profile')
 @login_required
 def profile():
@@ -116,15 +131,12 @@ def profile():
     if current_user.total_questions and current_user.total_questions > 0:
         accuracy = round((current_user.total_correct / current_user.total_questions) * 100, 1)
     
-    # Dynamic Rank Logic
     rank = "Novice Scholar"
     if current_user.xp > 500: rank = "Bronze Expert"
     if current_user.xp > 1000: rank = "Silver Master"
     if current_user.xp > 2000: rank = "Gold Grandmaster"
 
     return render_template('profile.html', user=current_user, accuracy=accuracy, rank=rank)
-
-# --- PDF ASSISTANT & EXAM MODE ---
 
 @app.route('/pdf_assistant', methods=['GET', 'POST'])
 @login_required
@@ -182,8 +194,6 @@ def pdf_exam():
 def get_pdf_quiz():
     return jsonify(session.get('pdf_quiz', []))
 
-# --- STUDY ROUTES ---
-
 @app.route('/course/<course_name>')
 @login_required
 def course(course_name):
@@ -204,8 +214,6 @@ def editor():
 @login_required
 def quiz(course_name):
     return render_template('quiz.html', course_name=course_name)
-
-# --- AI & XP LOGIC ---
 
 @app.route('/ask', methods=['POST'])
 @login_required
@@ -280,6 +288,4 @@ def run_code():
         return jsonify({"output": str(e)})
 
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000)
