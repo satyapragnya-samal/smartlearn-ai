@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js"></script>
+    <title>AI Code Playground</title>
+</head>
+<body class="bg-slate-900 text-white">
+    <div class="p-6 h-screen flex flex-col">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold">Python Playground</h2>
+            <button onclick="runCode()" class="bg-green-600 px-6 py-2 rounded-lg font-bold hover:bg-green-500">Run Code</button>
+        </div>
+        
+        <div id="editorContainer" class="flex-grow rounded-lg overflow-hidden border border-slate-700"></div>
+        
+        <div class="mt-4 h-48 bg-black p-4 rounded-lg font-mono text-green-400 overflow-y-auto">
+            <p class="text-gray-500 mb-2">// Output:</p>
+            <pre id="output"></pre>
+        </div>
+    </div>
+
+    <script>
+        let editor;
+        require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs' }});
+        require(['vs/editor/editor.main'], function() {
+            editor = monaco.editor.create(document.getElementById('editorContainer'), {
+                value: "print('Hello, SmartLearn AI!')\n# Write your Python code here",
+                language: 'python',
+                theme: 'vs-dark'
+            });
+        });
+
+        async function runCode() {
+            const code = editor.getValue();
+            const res = await fetch('/run_code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code })
+            });
+            const data = await res.json();
+            document.getElementById('output').innerText = data.output;
+        }
+    </script>
+</body>
+</html>

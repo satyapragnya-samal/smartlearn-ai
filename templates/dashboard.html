@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | SmartLearn AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bg-main { background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #000000); }
+        select option { background: #0f172a; color: white; }
+        .progress-glow { box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+    </style>
+</head>
+<body class="bg-main text-white min-h-screen font-sans">
+
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold shadow-lg shadow-blue-500/20">S</div>
+            <h1 class="text-xl font-bold tracking-tight">SmartLearn <span class="text-blue-500">AI</span></h1>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:block">
+                <span class="text-gray-400 text-sm">Student:</span>
+                <a href="/profile" class="text-white text-sm font-bold hover:text-blue-400 transition underline underline-offset-4 decoration-blue-500/30">
+                    {{ user.username }}
+                </a>
+            </div>
+            <div class="flex items-center gap-2 bg-yellow-500/10 px-4 py-1.5 rounded-full border border-yellow-500/20">
+                <span class="text-yellow-400 text-sm font-bold">✨ {{ user.xp }} XP</span>
+            </div>
+            <a href="/logout" class="text-sm text-gray-400 hover:text-red-400 transition">Logout</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 lg:p-10">
+        
+        <header class="mb-10 max-w-2xl">
+            <h2 class="text-4xl font-extrabold mb-1">Hello, {{ user.username }}!</h2>
+            <p class="text-gray-400 text-lg mb-4">Level {{ (user.xp // 100) }} Scholar</p>
+            
+            <div class="w-full bg-white/5 h-3 rounded-full overflow-hidden border border-white/10 p-[2px]">
+                <div class="bg-blue-500 h-full rounded-full progress-glow transition-all duration-1000" 
+                     style="width: {{ user.xp % 100 }}%"></div>
+            </div>
+            <div class="flex justify-between mt-2 text-[10px] uppercase tracking-widest">
+                <span class="text-gray-500">{{ user.xp % 100 }} / 100 XP</span>
+                <span class="text-blue-400 font-bold">{{ 100 - (user.xp % 100) }} XP to Next Level</span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+            <div class="glass p-6 rounded-3xl border-l-4 border-l-yellow-500 shadow-xl">
+                <p class="text-gray-400 text-xs uppercase mb-1 font-semibold tracking-wider">Total XP</p>
+                <h3 class="text-3xl font-bold text-yellow-400">{{ user.xp }}</h3>
+            </div>
+            <div class="glass p-6 rounded-3xl border-l-4 border-l-blue-500">
+                <p class="text-gray-400 text-xs uppercase mb-1 font-semibold tracking-wider">Streak</p>
+                <h3 class="text-3xl font-bold text-blue-400">1 Day</h3>
+            </div>
+            <div class="glass p-6 rounded-3xl border-l-4 border-l-green-500">
+                <p class="text-gray-400 text-xs uppercase mb-1 font-semibold tracking-wider">Accuracy</p>
+                <h3 class="text-3xl font-bold text-green-400">
+                    {% if user.total_questions and user.total_questions > 0 %}
+                        {{ (user.total_correct / user.total_questions * 100)|round|int }}%
+                    {% else %}
+                        0%
+                    {% endif %}
+                </h3>
+            </div>
+            <div class="glass p-6 rounded-3xl border-l-4 border-l-purple-500">
+                <p class="text-gray-400 text-xs uppercase mb-1 font-semibold tracking-wider">AI Status</p>
+                <h3 class="text-3xl font-bold text-purple-400">Online</h3>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-y-8">
+                <section class="glass p-8 rounded-3xl">
+                    <h3 class="text-2xl font-bold mb-6 flex items-center gap-2">🎯 AI Roadmap Generator</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <select id="skill" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                            <option value="Data Structures & Algorithms">Data Structures</option>
+                            <option value="Full Stack Web Development">Web Development</option>
+                            <option value="Database Management System">DBMS</option>
+                            <option value="Object Oriented Programming">OOPs</option>
+                        </select>
+                        <select id="level" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                        <input type="text" id="time" placeholder="Study Time" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                    </div>
+                    <button onclick="genRoadmap()" id="roadmapBtn" class="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-xl font-bold transition-all">Generate Personalized Plan</button>
+                    <div id="roadmapBox" class="mt-8 p-6 bg-black/40 rounded-2xl hidden border border-white/5">
+                        <p id="roadmapText" class="text-sm text-gray-300 whitespace-pre-line italic"></p>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="text-2xl font-bold mb-6 text-gray-200">Learning Path</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {% for course_id, title in [('data-structures', 'Data Structures'), ('web-development', 'Web Development'), ('dbms', 'DBMS'), ('oops', 'OOPs')] %}
+                        <div class="glass p-6 rounded-3xl group hover:border-blue-500/50 transition-all duration-300">
+                            <h4 class="text-xl font-bold mb-4 group-hover:text-blue-400 transition">{{ title }}</h4>
+                            <div class="flex gap-3">
+                                <a href="/course/{{ course_id }}" class="flex-1 text-center bg-white/5 hover:bg-white/10 py-2.5 rounded-xl text-sm font-semibold border border-white/5 transition">Notes</a>
+                                <a href="/quiz/{{ course_id }}" class="flex-1 text-center bg-blue-600/10 text-blue-400 hover:bg-blue-600 hover:text-white py-2.5 rounded-xl text-sm font-bold border border-blue-500/20 transition">Quiz</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+
+            <div class="space-y-8">
+                <div class="glass p-6 rounded-3xl">
+                    <h4 class="font-bold mb-6 text-blue-400">Learning Activity</h4>
+                    <canvas id="chart" height="220"></canvas>
+                </div>
+                
+                <div class="glass p-6 rounded-3xl">
+                    <h4 class="font-bold mb-4 text-purple-400 font-semibold tracking-wide">Quick Tools</h4>
+                    <div class="space-y-3">
+                        <a href="/ai" class="flex items-center justify-between p-4 bg-white/5 rounded-2xl hover:bg-blue-600/10 transition group border border-white/5 hover:border-blue-500/30">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🤖</span>
+                                <span class="text-sm font-medium group-hover:text-blue-400 transition">AI Tutor Chatbot</span>
+                            </div>
+                            <span class="group-hover:translate-x-1 transition">→</span>
+                        </a>
+
+                        <a href="/editor" class="flex items-center justify-between p-4 bg-white/5 rounded-2xl hover:bg-green-600/10 transition group border border-white/5 hover:border-green-500/30">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🐍</span>
+                                <span class="text-sm font-medium group-hover:text-green-400 transition">Python IDE Editor</span>
+                            </div>
+                            <span class="group-hover:translate-x-1 transition">→</span>
+                        </a>
+
+                        <a href="/pdf_assistant" class="flex items-center justify-between p-4 bg-white/5 rounded-2xl hover:bg-red-600/10 transition group border border-white/5 hover:border-red-500/30">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">📄</span>
+                                <span class="text-sm font-medium group-hover:text-red-400 transition">PDF AI Assistant</span>
+                            </div>
+                            <span class="group-hover:translate-x-1 transition">→</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        async function genRoadmap() {
+            const btn = document.getElementById('roadmapBtn');
+            const box = document.getElementById('roadmapBox');
+            const text = document.getElementById('roadmapText');
+            btn.disabled = true; btn.innerText = "Generating..."; box.classList.remove('hidden');
+            try {
+                const res = await fetch('/generate_roadmap', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        skill: document.getElementById('skill').value, 
+                        level: document.getElementById('level').value, 
+                        time: document.getElementById('time').value 
+                    })
+                });
+                const data = await res.json();
+                text.innerText = data.roadmap;
+            } catch (err) { text.innerText = "Error generating roadmap."; }
+            finally { btn.disabled = false; btn.innerText = "Generate Personalized Plan"; }
+        }
+
+        const ctx = document.getElementById('chart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ graph_labels|tojson }}, 
+                datasets: [{
+                    label: 'XP Gained',
+                    data: {{ graph_data|tojson }}, 
+                    borderColor: '#3b82f6',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#3b82f6',
+                    pointRadius: 4,
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                }]
+            },
+            options: { 
+                plugins: { legend: { display: false } },
+                scales: { 
+                    y: { beginAtZero: true, display: false }, 
+                    x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10 } } } 
+                } 
+            }
+        });
+    </script>
+</body>
+</html>

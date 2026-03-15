@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PDF AI Assistant | SmartLearn</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bg-main { background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #000000); }
+        .upload-area { border: 2px dashed rgba(255, 255, 255, 0.2); transition: all 0.3s ease; }
+        .upload-area:hover { border-color: #3b82f6; background: rgba(59, 130, 246, 0.05); }
+    </style>
+</head>
+<body class="bg-main text-white min-h-screen">
+
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex justify-between items-center">
+        <a href="/dashboard" class="text-blue-400 hover:text-blue-300 transition font-medium">← Dashboard</a>
+        <h1 class="text-xl font-bold tracking-tight">PDF AI Assistant</h1>
+        <div class="w-20"></div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto p-10">
+        <section class="glass p-10 rounded-3xl text-center mb-10">
+            <h2 class="text-3xl font-bold mb-4">Analyze Your Notes</h2>
+            <p class="text-gray-400 mb-8 text-sm">Upload your university PDFs to generate summaries or take an AI-powered exam.</p>
+            
+            <input type="file" id="pdfFile" class="hidden" accept=".pdf">
+            <label for="pdfFile" class="upload-area cursor-pointer p-12 rounded-2xl block group">
+                <div class="text-4xl mb-3 group-hover:scale-110 transition">📄</div>
+                <span id="fileName" class="text-gray-300 font-medium">Click to Select PDF File</span>
+                <p class="text-[10px] text-gray-500 mt-2 uppercase tracking-widest">Supports files up to 15 pages</p>
+            </label>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
+                <button onclick="processPDF('summary')" class="glass p-4 rounded-xl hover:bg-blue-600/20 text-xs font-bold transition border border-blue-500/20">Generate Summary</button>
+                <button onclick="processPDF('topics')" class="glass p-4 rounded-xl hover:bg-purple-600/20 text-xs font-bold transition border border-purple-500/20">Key Concepts</button>
+                <button onclick="processPDF('quiz')" class="glass p-4 rounded-xl hover:bg-green-600/20 text-xs font-bold transition border border-green-500/20 text-green-400">📄 PDF Exam Mode</button>
+                <button onclick="processPDF('simplify')" class="glass p-4 rounded-xl hover:bg-yellow-600/20 text-xs font-bold transition border border-yellow-500/20">Explain Simple</button>
+            </div>
+        </section>
+
+        <div id="loading" class="hidden text-center py-10">
+            <div class="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p class="text-blue-400 font-bold animate-pulse">Gemini AI is analyzing your document...</p>
+        </div>
+
+        <div id="resultBox" class="glass p-8 rounded-3xl hidden">
+            <div class="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
+                <h4 id="resultTitle" class="font-bold text-blue-400 uppercase tracking-widest text-xs">AI Analysis</h4>
+                <button onclick="copyResult()" class="text-[10px] bg-white/5 px-3 py-1 rounded hover:bg-white/10 transition">Copy Text</button>
+            </div>
+            <div id="resultContent" class="whitespace-pre-line leading-relaxed text-gray-300 text-sm"></div>
+        </div>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById('pdfFile');
+        const fileNameDisplay = document.getElementById('fileName');
+
+        fileInput.onchange = () => { 
+            if(fileInput.files.length > 0) {
+                fileNameDisplay.innerText = fileInput.files[0].name;
+                fileNameDisplay.classList.add('text-blue-400');
+            }
+        };
+
+        async function processPDF(action) {
+            const file = fileInput.files[0];
+            if (!file) {
+                alert("Please select a study material (PDF) first!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('action', action);
+
+            // UI Feedback
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultBox').classList.add('hidden');
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+            try {
+                const res = await fetch('/pdf_assistant', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                // Check for Quiz Redirect
+                if (data.redirect) {
+                    window.location.href = data.redirect;
+                    return;
+                }
+
+                if (data.error) {
+                    alert("Error: " + data.error);
+                } else {
+                    document.getElementById('resultBox').classList.remove('hidden');
+                    document.getElementById('resultContent').innerText = data.result;
+                    document.getElementById('resultTitle').innerText = action + " results";
+                }
+            } catch (err) {
+                alert("Something went wrong with the AI connection.");
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        function copyResult() {
+            const text = document.getElementById('resultContent').innerText;
+            navigator.clipboard.writeText(text);
+            alert("Copied to clipboard!");
+        }
+    </script>
+</body>
+</html>

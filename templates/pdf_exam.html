@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PDF Exam Mode | SmartLearn AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bg-main { background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #000000); }
+        .option-btn { transition: all 0.2s ease; }
+        .correct-anim { background-color: #059669 !important; border-color: #34d399 !important; transform: scale(1.02); }
+        .wrong-anim { background-color: #dc2626 !important; border-color: #f87171 !important; }
+        .progress-glow { box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+    </style>
+</head>
+<body class="bg-main text-white min-h-screen flex items-center justify-center p-6">
+
+    <div class="max-w-2xl w-full glass p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+        <div id="quiz-container">
+            <h2 class="text-2xl font-bold mb-2 flex items-center gap-2">
+                <span class="text-red-500">📄</span> PDF Exam Mode
+            </h2>
+            <p id="status" class="text-gray-500 text-xs mb-6 uppercase tracking-widest">AI-Generated Assessment</p>
+            
+            <div id="question-box">
+                <div class="flex justify-between items-center mb-6">
+                    <span id="q-count" class="text-xs bg-red-600/20 text-red-400 px-3 py-1 rounded-full border border-red-500/30 font-bold">Question 1/5</span>
+                    <div class="w-32 bg-white/5 h-1.5 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-red-500 h-full transition-all duration-500 progress-glow" style="width: 20%"></div>
+                    </div>
+                </div>
+                
+                <p id="q-text" class="text-xl font-semibold mb-8 leading-relaxed"></p>
+                
+                <div id="options" class="grid grid-cols-1 gap-4">
+                    </div>
+            </div>
+
+            <div id="result-box" class="hidden text-center py-10">
+                <div class="w-20 h-20 bg-red-600/20 rounded-full flex items-center justify-center mx-auto mb-6 border border-red-500/30">
+                    <span class="text-4xl text-red-400 font-black">⭐</span>
+                </div>
+                <h3 class="text-4xl font-black text-white mb-2">Exam Over!</h3>
+                <p id="score-text" class="text-xl text-red-400 font-bold mb-8"></p>
+                <p class="text-sm text-gray-500 mb-8">Your XP and Accuracy have been updated on the dashboard.</p>
+                <button onclick="window.location.href='/dashboard'" 
+                        class="bg-blue-600 hover:bg-blue-700 px-10 py-4 rounded-2xl font-bold transition-all shadow-lg shadow-blue-500/20">
+                    Claim XP & Finish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let questions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let canClick = true;
+
+        async function startExam() {
+            try {
+                const res = await fetch('/get_pdf_quiz');
+                questions = await res.json();
+                if (questions.length > 0) {
+                    showQuestion();
+                }
+            } catch (err) {
+                console.error("Failed to load PDF quiz");
+            }
+        }
+
+        function showQuestion() {
+            canClick = true;
+            const q = questions[currentIdx];
+            
+            // Update Header
+            document.getElementById('q-count').innerText = `Question ${currentIdx + 1}/5`;
+            document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / 5) * 100}%`;
+            
+            // Update Content
+            document.getElementById('q-text').innerText = q.q;
+            const opts = document.getElementById('options');
+            opts.innerHTML = "";
+            
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-5 glass rounded-2xl border border-white/5 hover:border-red-500/50 outline-none transition-all";
+                btn.id = `opt-${i}`;
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(i);
+                opts.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(i) {
+            if (!canClick) return;
+            canClick = false;
+
+            const correct = questions[currentIdx].correct;
+            const btn = document.getElementById(`opt-${i}`);
+            
+            if (i === correct) {
+                btn.classList.add('correct-anim');
+                score++;
+            } else {
+                btn.classList.add('wrong-anim');
+                document.getElementById(`opt-${correct}`).classList.add('correct-anim');
+            }
+
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < questions.length) {
+                    showQuestion();
+                } else {
+                    finishExam();
+                }
+            }, 1500);
+        }
+
+        async function finishExam() {
+            document.getElementById('question-box').classList.add('hidden');
+            document.getElementById('result-box').classList.remove('hidden');
+            document.getElementById('score-text').innerText = `You scored ${score} out of 5!`;
+            
+            // Sync with existing XP system
+            await fetch('/update_xp', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ score: score })
+            });
+        }
+
+        startExam();
+    </script>
+</body>
+</html>

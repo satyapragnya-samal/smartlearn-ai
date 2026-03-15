@@ -1,0 +1,7 @@
+.env
+database/users.db
+instance/
+uploads/
+__pycache__/
+*.pyc
+tempCodeRunnerFile.py

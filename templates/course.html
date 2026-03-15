@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ course_name }} | SmartLearn AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bg-main { background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #000000); }
+        .note-card { border-left: 4px solid #3b82f6; background: rgba(59, 130, 246, 0.05); transition: all 0.3s ease; }
+        .note-card:hover { transform: translateY(-5px); background: rgba(59, 130, 246, 0.08); }
+        .btn-glow:hover { box-shadow: 0 0 20px rgba(59, 130, 246, 0.4); }
+    </style>
+</head>
+<body class="bg-main text-white min-h-screen pb-40">
+
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex justify-between items-center">
+        <a href="/dashboard" class="text-blue-400 hover:text-blue-300 font-medium">← Dashboard</a>
+        <h1 class="text-xl font-bold tracking-tight">{{ course_name }}</h1>
+        <div class="hidden md:block text-xs text-gray-500 uppercase tracking-widest">Satyapragnya's Study Portal</div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-6 lg:p-10">
+        
+        <section class="mb-12">
+            <h2 class="text-5xl font-black mb-6 bg-gradient-to-r from-white to-blue-400 bg-clip-text text-transparent">
+                Introduction
+            </h2>
+            <div class="glass p-8 rounded-3xl leading-relaxed text-gray-300">
+                {% if course_name == 'Data Structures' %}
+                    Data Structures (DSA) is the backbone of Computer Science. It involves the study of data organization, management, and storage formats that enable efficient access and modification. Mastering DSA is critical for clearing interviews at top tech companies like Google and Microsoft.
+                {% elif course_name == 'Web Development' %}
+                    Web Development covers the creation of dynamic, responsive applications. This course focuses on the Full Stack journey—from crafting beautiful User Interfaces with React to managing scalable backends and APIs.
+                {% elif course_name == 'Dbms' %}
+                    Database Management Systems focus on how data is stored, retrieved, and managed in software applications. You will learn about Relational Algebra, SQL, Normalization, and how to maintain data integrity.
+                {% else %}
+                    This course provides a comprehensive deep-dive into {{ course_name }}, focusing on both theoretical foundations and practical implementation for engineering students.
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="mb-12">
+            <div class="glass p-8 rounded-3xl border border-blue-500/30 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div>
+                    <h3 class="text-2xl font-bold mb-2">📚 Detailed Study Material</h3>
+                    <p class="text-sm text-gray-400 italic">Click below to access full detailed notes and reference books for this subject.</p>
+                </div>
+                <a href="https://www.geeksforgeeks.org/{{ course_name|lower|replace(' ', '-') }}" target="_blank" 
+                   class="bg-blue-600 hover:bg-blue-700 px-10 py-4 rounded-2xl font-bold text-lg transition-all btn-glow whitespace-nowrap">
+                    Open Full Notes →
+                </a>
+            </div>
+        </section>
+
+        <section class="mb-12">
+            <h2 class="text-3xl font-bold mb-8 flex items-center gap-3">
+                <span class="w-8 h-1 bg-blue-500 rounded-full"></span> Quick Summary
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {% if course_name == 'Data Structures' %}
+                    <div class="glass p-6 rounded-3xl note-card">
+                        <h4 class="text-blue-400 font-bold mb-2">Linear Data Structures</h4>
+                        <p class="text-sm text-gray-400">Arrays, Linked Lists, Stacks, and Queues where data elements are arranged sequentially.</p>
+                    </div>
+                    <div class="glass p-6 rounded-3xl note-card">
+                        <h4 class="text-blue-400 font-bold mb-2">Non-Linear Structures</h4>
+                        <p class="text-sm text-gray-400">Trees and Graphs where data is attached hierarchically or in networks.</p>
+                    </div>
+                {% elif course_name == 'Web Development' %}
+                    <div class="glass p-6 rounded-3xl note-card">
+                        <h4 class="text-blue-400 font-bold mb-2">Frontend Stack</h4>
+                        <p class="text-sm text-gray-400">Focus on HTML5, Tailwind CSS, and React.js for building interactive UIs.</p>
+                    </div>
+                    <div class="glass p-6 rounded-3xl note-card">
+                        <h4 class="text-blue-400 font-bold mb-2">Backend & APIs</h4>
+                        <p class="text-sm text-gray-400">Server-side logic with Node.js/Python and RESTful API architecture.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <div class="fixed bottom-8 left-1/2 -translate-x-1/2 w-[90%] max-w-3xl z-50">
+            <div class="glass p-5 rounded-3xl shadow-2xl border border-blue-500/40 bg-black/60">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <p class="text-[10px] uppercase tracking-tighter text-blue-400 font-bold">AI Doubt Solver Active</p>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="aiInput" placeholder="Stuck on a specific topic? Ask Gemini..." 
+                           class="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 outline-none focus:border-blue-500 transition text-sm">
+                    <button onclick="clearDoubt()" id="solveBtn" class="bg-blue-600 hover:bg-blue-700 px-8 rounded-2xl font-bold transition-all active:scale-95">
+                        Solve
+                    </button>
+                </div>
+                <div id="aiOutput" class="mt-4 text-xs text-gray-300 leading-relaxed hidden p-4 bg-white/5 rounded-2xl border border-white/5 max-h-40 overflow-y-auto">
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        async function clearDoubt() {
+            const input = document.getElementById('aiInput');
+            const output = document.getElementById('aiOutput');
+            const btn = document.getElementById('solveBtn');
+            
+            if (!input.value.trim()) return;
+
+            btn.disabled = true;
+            btn.innerText = "...";
+            output.classList.remove('hidden');
+            output.innerHTML = "<span class='animate-pulse'>AI is analyzing your doubt...</span>";
+
+            try {
+                const res = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ prompt: `Explain this concept in ${input.value} related to {{ course_name }}` })
+                });
+                const data = await res.json();
+                output.innerText = data.answer;
+            } catch (err) {
+                output.innerText = "Connection error. Please try again.";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Solve";
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Quiz | {{ course_name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bg-main { background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #000000); }
+        .option-btn { transition: all 0.2s ease; }
+        .correct-anim { background-color: #059669 !important; border-color: #34d399 !important; transform: scale(1.02); }
+        .wrong-anim { background-color: #dc2626 !important; border-color: #f87171 !important; }
+    </style>
+</head>
+<body class="bg-main text-white min-h-screen flex items-center justify-center p-6">
+
+    <div class="max-w-2xl w-full glass p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+        <div id="quiz-container">
+            <h2 class="text-2xl font-bold mb-2">AI Quiz: {{ course_name }}</h2>
+            <p id="status" class="text-gray-400 text-sm mb-6 italic">Generating unique questions for you...</p>
+
+            <div id="question-box" class="hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <span id="q-count" class="text-xs bg-blue-600/20 text-blue-400 px-3 py-1 rounded-full border border-blue-500/30 font-bold">Question 1/5</span>
+                    <div class="w-32 bg-white/5 h-1.5 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 20%"></div>
+                    </div>
+                </div>
+                
+                <p id="q-text" class="text-xl font-semibold mb-8 leading-relaxed"></p>
+                
+                <div id="options" class="grid grid-cols-1 gap-4">
+                    </div>
+            </div>
+
+            <div id="result-box" class="hidden text-center py-10">
+                <div class="w-20 h-20 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <span class="text-4xl text-blue-400 font-black">✓</span>
+                </div>
+                <h3 class="text-4xl font-black text-white mb-2">Quiz Complete!</h3>
+                <p id="score-text" class="text-xl text-blue-400 font-bold mb-8"></p>
+                <button onclick="window.location.href='/dashboard'" 
+                        class="bg-blue-600 hover:bg-blue-700 px-10 py-4 rounded-2xl font-bold transition-all shadow-lg shadow-blue-500/20">
+                    Continue to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let questions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let canClick = true;
+
+        async function fetchQuiz() {
+            try {
+                const res = await fetch('/generate_quiz', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ topic: '{{ course_name }}' })
+                });
+                questions = await res.json();
+                if (questions && questions.length > 0) {
+                    showQuestion();
+                } else {
+                    throw new Error("No questions generated");
+                }
+            } catch (err) {
+                document.getElementById('status').innerText = "AI quota limited. Please wait 60 seconds and refresh.";
+            }
+        }
+
+        function showQuestion() {
+            canClick = true;
+            document.getElementById('status').classList.add('hidden');
+            document.getElementById('question-box').classList.remove('hidden');
+            
+            const q = questions[currentIdx];
+            document.getElementById('q-count').innerText = `Question ${currentIdx + 1}/5`;
+            document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / 5) * 100}%`;
+            document.getElementById('q-text').innerText = q.q;
+            
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = "";
+            
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-5 glass rounded-2xl border border-white/5 hover:border-blue-500/50 outline-none";
+                btn.id = `opt-${i}`;
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(i);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(userChoice) {
+            if (!canClick) return;
+            canClick = false;
+
+            const correctIdx = questions[currentIdx].correct;
+            const selectedBtn = document.getElementById(`opt-${userChoice}`);
+            const correctBtn = document.getElementById(`opt-${correctIdx}`);
+
+            if (userChoice === correctIdx) {
+                selectedBtn.classList.add('correct-anim');
+                score++;
+            } else {
+                selectedBtn.classList.add('wrong-anim');
+                correctBtn.classList.add('correct-anim');
+            }
+
+            // Short delay so student can see the correct answer
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < questions.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        async function showResults() {
+            document.getElementById('question-box').classList.add('hidden');
+            document.getElementById('result-box').classList.remove('hidden');
+            document.getElementById('score-text').innerText = `You scored ${score} out of 5!`;
+            
+            // Send data to Python
+            try {
+                await fetch('/update_xp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ score: score })
+                });
+            } catch (err) {
+                console.error("Score sync failed:", err);
+            }
+        }
+
+        fetchQuiz();
+    </script>
+</body>
+</html>

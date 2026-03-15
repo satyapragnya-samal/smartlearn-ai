@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tutor - SmartLearn AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        body { background: #0f172a; color: white; }
+        .chat-container { height: calc(100vh - 200px); }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+    <nav class="p-4 border-b border-white/10 flex justify-between items-center glass">
+        <a href="/dashboard" class="text-blue-400 flex items-center gap-2">← Back to Dashboard</a>
+        <h1 class="font-bold">AI Learning Assistant</h1>
+        <div></div>
+    </nav>
+
+    <div id="chatBox" class="chat-container overflow-y-auto p-6 space-y-4">
+        <div class="flex justify-start">
+            <div class="glass p-4 rounded-2xl max-w-[80%] text-sm">
+                Hello! I'm your AI Tutor. You can ask me to explain concepts, generate code, or create a study roadmap!
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6 glass mt-auto">
+        <div class="max-w-4xl mx-auto flex gap-4">
+            <input type="text" id="userInput" placeholder="Ask anything... (e.g. Explain Recursion)" 
+                   class="flex-grow bg-white/10 border border-white/20 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="askAI()" id="sendBtn" class="bg-blue-600 px-8 py-3 rounded-xl font-bold hover:bg-blue-700 transition">Send</button>
+        </div>
+    </div>
+
+    <script>
+        async function askAI() {
+            const input = document.getElementById('userInput');
+            const chatBox = document.getElementById('chatBox');
+            const btn = document.getElementById('sendBtn');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Add User Message
+            chatBox.innerHTML += `
+                <div class="flex justify-end">
+                    <div class="bg-blue-600 p-4 rounded-2xl max-w-[80%] text-sm shadow-lg">
+                        ${text}
+                    </div>
+                </div>
+            `;
+            
+            input.value = '';
+            btn.disabled = true;
+            btn.innerText = 'Thinking...';
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: text })
+                });
+                const data = await response.json();
+
+                // Add AI Message
+                chatBox.innerHTML += `
+                    <div class="flex justify-start">
+                        <div class="glass p-4 rounded-2xl max-w-[80%] text-sm border-l-4 border-blue-500">
+                            ${data.answer.replace(/\n/g, '<br>')}
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Send';
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+
+        // Handle Enter Key
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') askAI();
+        });
+    </script>
+</body>
+</html>

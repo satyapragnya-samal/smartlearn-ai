@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | SmartLearn AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bg-main { background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #000000); }
+        .avatar-glow { box-shadow: 0 0 40px rgba(59, 130, 246, 0.3); }
+        .stat-card:hover { transform: translateY(-5px); transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-main text-white min-h-screen font-sans">
+
+    <nav class="glass sticky top-0 z-50 px-6 py-4 flex justify-between items-center">
+        <a href="/dashboard" class="text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
+            <span>←</span> Back to Dashboard
+        </a>
+        <div class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Student Identity Card</div>
+        <div class="w-20"></div> </nav>
+
+    <main class="max-w-4xl mx-auto p-6 lg:p-12">
+        
+        <div class="glass rounded-[3rem] overflow-hidden relative mb-8 border border-white/10 shadow-2xl">
+            <div class="h-32 bg-gradient-to-r from-blue-600/30 via-purple-600/20 to-transparent"></div>
+            
+            <div class="px-8 pb-10 -mt-16 text-center">
+                <div class="w-32 h-32 bg-blue-600 rounded-full mx-auto flex items-center justify-center text-5xl font-black border-8 border-[#0f172a] avatar-glow mb-4">
+                    {{ user.username[0].upper() }}
+                </div>
+                
+                <h2 class="text-4xl font-black tracking-tight">{{ user.username }}</h2>
+                <div class="mt-2 inline-block px-4 py-1 bg-blue-500/10 border border-blue-500/20 rounded-full">
+                    <span class="text-blue-400 text-[10px] uppercase font-bold tracking-widest">Rank: {{ rank }}</span>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 pt-8 border-t border-white/5">
+                    <div class="p-4 rounded-2xl bg-white/5 stat-card">
+                        <p class="text-gray-500 text-[10px] uppercase mb-1">Scholar Level</p>
+                        <p class="text-2xl font-bold">{{ (user.xp // 100) }}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white/5 stat-card">
+                        <p class="text-gray-500 text-[10px] uppercase mb-1">Experience</p>
+                        <p class="text-2xl font-bold text-yellow-400">{{ user.xp }} <span class="text-xs">XP</span></p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white/5 stat-card">
+                        <p class="text-gray-500 text-[10px] uppercase mb-1">Accuracy</p>
+                        <p class="text-2xl font-bold text-green-400">{{ accuracy }}%</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white/5 stat-card">
+                        <p class="text-gray-500 text-[10px] uppercase mb-1">Problems</p>
+                        <p class="text-2xl font-bold text-purple-400">{{ user.total_questions }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass p-8 rounded-[2rem] border border-white/5">
+                <h3 class="text-sm font-bold uppercase tracking-widest text-gray-500 mb-6 flex items-center gap-2">
+                    <span class="w-2 h-2 bg-blue-500 rounded-full"></span> Account Credentials
+                </h3>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-[10px] text-gray-600 uppercase mb-1">Primary Email</label>
+                        <p class="text-md font-medium text-gray-300">{{ user.email }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-600 uppercase mb-1">Student UID</label>
+                        <p class="text-sm font-mono text-blue-400/70">STU-AI-2026-00{{ user.id }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-600 uppercase mb-1">Status</label>
+                        <p class="text-xs text-green-500 flex items-center gap-1 font-bold">
+                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> Active Learner
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass p-8 rounded-[2rem] border border-white/5 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-gray-500 mb-6 flex items-center gap-2">
+                        <span class="w-2 h-2 bg-purple-500 rounded-full"></span> Saved Roadmap
+                    </h3>
+                    <div class="text-sm text-gray-400 leading-relaxed line-clamp-4 italic">
+                        {% if user.roadmap %}
+                            {{ user.roadmap }}
+                        {% else %}
+                            You haven't generated a custom learning roadmap yet. Use the AI generator on your dashboard to begin your journey.
+                        {% endif %}
+                    </div>
+                </div>
+                <a href="/logout" class="mt-6 text-center text-xs text-red-500/50 hover:text-red-500 transition underline decoration-red-500/20">Sign Out of Session</a>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>
